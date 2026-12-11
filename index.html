@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Foldable Chair Position Board</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef3ed;color:#26392f;font:16px system-ui,Segoe UI,sans-serif}
+main{max-width:980px;margin:28px auto;padding:0 18px}h1{margin:0 0 6px;font-size:clamp(24px,4vw,34px)}p{margin:0 0 16px;color:#607469}
+.panel{background:#fff;border:1px solid #d7e1d8;border-radius:16px;padding:16px;box-shadow:0 8px 24px #263d2c12}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+button{border:0;border-radius:9px;background:#286b58;color:white;padding:9px 13px;font-weight:700;cursor:pointer}
+button.secondary{background:#e6eee8;color:#355343}
+#scene{height:440px;position:relative;overflow:hidden;border-radius:12px;background:linear-gradient(135deg,#dce9dc,#edf2e8);border:1px solid #c8d8ca}
+#table{position:absolute;width:180px;height:112px;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:18px;background:#b98758;border:5px solid #795436;box-shadow:inset 0 0 0 5px #d5ad7e;display:grid;place-items:center;color:#4d3522;font-weight:800;letter-spacing:2px}
+.lane{position:absolute;border:2px dashed #4c9a70;border-radius:18px;pointer-events:none}
+#lane1{left:calc(50% - 145px);top:calc(50% - 135px);width:290px;height:270px}
+.chair{position:absolute;width:56px;height:48px;border:3px solid #526d5d;border-radius:9px;background:#8db19a;display:grid;place-items:center;cursor:grab;user-select:none;touch-action:none;font-size:12px;font-weight:800;color:#203c2b}
+.chair:after{content:"";position:absolute;inset:7px;border:1px solid #e6f0e8;border-radius:4px;pointer-events:none}
+#status{font-weight:700;color:#4e6658;margin-top:12px}
+.hint{font-size:13px;color:#718176;margin-top:8px}
+</style></head><body><main>
+<h1>Foldable Chair Position Board</h1><p>Drag chairs around the camping table. Keep the dashed movement lane clear.</p>
+<section class="panel">
+<div class="toolbar"><button id="add">Add chair</button><button id="check">Check layout</button><button class="secondary" id="reset">Reset</button><span id="status">Place chairs without blocking the dashed lane.</span></div>
+<div id="scene"><div id="lane1" class="lane"></div><div id="table">CAMP TABLE</div></div>
+<div class="hint">Drag each chair to reposition it. A chair overlapping the dashed lane is flagged when you check the layout.</div>
+</section></main>
+<script>
+const scene=document.getElementById('scene');let chairs=[],next=1,drag=null;
+function addChair(x,y){
+ const el=document.createElement('div');el.className='chair';el.textContent='CHAIR '+next;el.dataset.id=next++;
+ el.style.left=x+'px';el.style.top=y+'px';scene.appendChild(el);chairs.push(el);
+ el.addEventListener('pointerdown',e=>{drag={el,dx:e.clientX-el.getBoundingClientRect().left,dy:e.clientY-el.getBoundingClientRect().top};el.setPointerCapture(e.pointerId)});
+ el.addEventListener('pointermove',e=>{if(!drag||drag.el!==el)return;const r=scene.getBoundingClientRect();el.style.left=Math.max(0,Math.min(r.width-el.offsetWidth,e.clientX-r.left-drag.dx))+'px';el.style.top=Math.max(0,Math.min(r.height-el.offsetHeight,e.clientY-r.top-drag.dy))+'px'});
+ el.addEventListener('pointerup',()=>drag=null);
+}
+function reset(){chairs.forEach(c=>c.remove());chairs=[];next=1;addChair(65,65);addChair(scene.clientWidth-125,65);addChair(65,scene.clientHeight-115);addChair(scene.clientWidth-125,scene.clientHeight-115);document.getElementById('status').textContent='Place chairs without blocking the dashed lane.'}
+function check(){
+ const lane=document.getElementById('lane1').getBoundingClientRect();let blocked=0;
+ chairs.forEach(c=>{const r=c.getBoundingClientRect();const hit=!(r.right<lane.left||r.left>lane.right||r.bottom<lane.top||r.top>lane.bottom);c.style.outline=hit?'3px solid #c84b4b':'none';if(hit)blocked++});
+ document.getElementById('status').textContent=blocked?`${blocked} chair(s) block the movement lane. Move them outside the dashed area.`:'Clear! All chairs are outside the movement lane.';
+}
+document.getElementById('add').addEventListener('click',()=>addChair(20+Math.random()*100,20+Math.random()*80));
+document.getElementById('check').addEventListener('click',check);document.getElementById('reset').addEventListener('click',reset);
+window.addEventListener('resize',()=>{if(chairs.length===4)reset()});reset();
+</script></body></html>
